@@ -4,7 +4,7 @@ import { Facebook, Instagram } from 'lucide-react';
 import { CONTACT, SOCIAL_MEDIA } from '@/lib/constants';
 
 const WP_URL = process.env.WP_URL || process.env.NEXT_PUBLIC_WP_URL || 'https://backend-ilalalodge.focusonlinetravel.co.za';
-const TERMS_URL = `${WP_URL}/wp-content/uploads/2026/09/ILH-Terms-Conditions.pdf`;
+const TERMS_URL = 'https://content.ilalalodge.com/wp-content/uploads/2026/11/ILH-Terms-Conditions.pdf';
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
