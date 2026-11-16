@@ -76,6 +76,10 @@ const nextConfig: NextConfig = {
       { source: '/about/ilala-frequently-asked-questions', destination: '/faqs', permanent: true },
       { source: '/guest-information', destination: '/faqs', permanent: true },
       { source: '/about', destination: '/our-story', permanent: true },
+
+      // Email signatures subdomain redirect
+      { source: '/email-signatures', destination: 'https://signatures.ilalalodge.com', permanent: true },
+      { source: '/email-signatures/:path*', destination: 'https://signatures.ilalalodge.com/:path*', permanent: true },
     ];
   },
 };
