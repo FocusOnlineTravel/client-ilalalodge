@@ -57,6 +57,7 @@ export async function checkWordPressHealth(): Promise<boolean> {
 interface FetchOptions {
   revalidate?: number | false;
   tags?: string[];
+  auth?: boolean; // Use WordPress authentication for draft content
 }
 
 // Cache switch: disable WP fetch cache in dev, or when WP_CACHE_DISABLED=true.
@@ -67,14 +68,27 @@ const WP_CACHE_DISABLED =
 
 async function wpFetch<T>(endpoint: string, options: FetchOptions = {}): Promise<T> {
   const url = `${WP_API_URL}${endpoint}`;
-  const { revalidate = 3600, tags } = options;
+  const { revalidate = 3600, tags, auth = false } = options;
+
+  // Build headers
+  const headers: Record<string, string> = {
+    'Accept': 'application/json',
+  };
+
+  // Add authentication for draft content
+  if (auth) {
+    const user = process.env.WP_USER;
+    const password = process.env.WP_APP_PASSWORD;
+    if (user && password) {
+      const credentials = Buffer.from(`${user}:${password}`).toString('base64');
+      headers['Authorization'] = `Basic ${credentials}`;
+    }
+  }
 
   try {
     const response = await fetch(url, {
-      headers: {
-        'Accept': 'application/json',
-      },
-      ...(WP_CACHE_DISABLED
+      headers,
+      ...(WP_CACHE_DISABLED || auth
         ? { cache: 'no-store' as const }
         : { next: { revalidate: revalidate === false ? 0 : revalidate, tags } }),
     });
@@ -175,6 +189,84 @@ export async function getPageBySlugFromWP(slug: string): Promise<PageData | null
     }
 
     throw error;
+  }
+}
+
+/**
+ * Standard WordPress REST API page response (different from custom ilala/v1/page endpoint)
+ */
+interface WPStandardPageResponse {
+  id: number;
+  title: { rendered: string };
+  slug: string;
+  status: string;
+  acf?: Record<string, unknown>;
+}
+
+/**
+ * Get a draft/preview page by ID from WordPress
+ * Requires authentication via WP_USER and WP_APP_PASSWORD
+ */
+export async function getDraftPageByIdFromWP(id: string | number): Promise<PageData | null> {
+  try {
+    // Fetch draft content with authentication using standard WP REST API
+    const response = await wpFetch<WPStandardPageResponse>(
+      `/wp/v2/pages/${id}?status=any&context=edit`,
+      { auth: true }
+    );
+
+    // Resolve images in ACF fields
+    const acfResolved = response.acf ? await resolveAcfImages(response.acf) : {};
+
+    // Transform standard WP API response to match our custom endpoint format
+    const transformedResponse: WPPageResponse = {
+      id: response.id,
+      title: response.title.rendered,
+      slug: response.slug,
+      status: response.status,
+      seo: {
+        title: (acfResolved.seo_title as string) || response.title.rendered,
+        description: (acfResolved.seo_description as string) || '',
+        og_image: acfResolved.og_image as WPImage | null || null,
+      },
+      page_sections: (acfResolved.page_sections || []) as WPSection[],
+      acf: response.acf || {},
+      acf_resolved: acfResolved,
+    };
+
+    return normalisePageData(transformedResponse);
+  } catch (error) {
+    console.error(`[WordPress] Failed to fetch draft page "${id}":`, error);
+    return null;
+  }
+}
+
+/**
+ * Resolve image IDs in ACF fields to full image data
+ * This mimics what the mu-plugin does on the server side
+ */
+async function resolveAcfImages(acf: Record<string, unknown>): Promise<Record<string, unknown>> {
+  // For now, return as-is since the mu-plugin should handle this
+  // The acf_resolved field from the standard API should already have resolved images
+  // if the mu-plugin's rest_field registration is working
+  return acf;
+}
+
+/**
+ * Get a draft/preview post by ID from WordPress
+ * Requires authentication via WP_USER and WP_APP_PASSWORD
+ */
+export async function getDraftPostByIdFromWP(id: string | number): Promise<BlogPost | null> {
+  try {
+    const response = await wpFetch<WPPost>(
+      `/wp/v2/posts/${id}?status=any&context=edit&_embed`,
+      { auth: true }
+    );
+
+    return normalisePost(response);
+  } catch (error) {
+    console.error(`[WordPress] Failed to fetch draft post "${id}":`, error);
+    return null;
   }
 }
 

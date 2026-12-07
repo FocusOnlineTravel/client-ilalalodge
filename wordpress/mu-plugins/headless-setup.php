@@ -581,13 +581,21 @@ add_action('template_redirect', function () {
 // PREVIEW LINKS
 // =============================================================================
 
-add_filter('preview_post_link', function ($preview_link, $post) {
-    if ($post->post_type === 'page') {
-        $slug = $post->post_name;
-        return ILALA_FRONTEND_URL . '/api/preview?slug=' . urlencode($slug) . '&secret=' . wp_create_nonce('wp_rest');
-    }
-    return $preview_link;
-}, 10, 2);
+
+add_filter('preview_post_link', function ($preview_link, $post) {                                                                              
+      // Use a constant or define this somewhere secure                                                                                          
+      $preview_secret = defined('ILALA_PREVIEW_SECRET') ? ILALA_PREVIEW_SECRET : 'ilala-preview-secret-2026';                                             
+                                                                                                                                                 
+      $slug = $post->post_name ?: 'home';                                                                                                        
+      $type = $post->post_type; // 'page', 'post', 'room', etc.                                                                                  
+                                                                                                                                                 
+      return add_query_arg([                                                                                                                     
+          'secret' => $preview_secret,                                                                                                           
+          'slug'   => $slug,                                                                                                                     
+          'type'   => $type,                                                                                                                     
+          'id'     => $post->ID,                                                                                                                 
+      ], ILALA_FRONTEND_URL . '/api/preview');                                                                                                   
+  }, 10, 2); 
 
 // =============================================================================
 // ON-DEMAND REVALIDATION

@@ -1,9 +1,15 @@
 import { Metadata } from 'next';
+import { draftMode } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { getPageBySlug } from '@/lib/content';
+import { getPageBySlug, getDraftPageById } from '@/lib/content';
 import SectionRenderer from '@/components/sections/SectionRenderer';
+import PreviewBanner from '@/components/PreviewBanner';
 
 export const revalidate = 60;
+
+interface HomePageProps {
+  searchParams: Promise<{ preview_id?: string; preview?: string }>;
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getPageBySlug('home');
@@ -45,8 +51,27 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function HomePage() {
-  const page = await getPageBySlug('home');
+export default async function HomePage({ searchParams }: HomePageProps) {
+  const { preview_id } = await searchParams;
+
+  // Check if we're in draft/preview mode
+  const draft = await draftMode();
+  const isPreview = draft.isEnabled;
+
+  // Fetch draft content if in preview mode with a preview_id, otherwise fetch published
+  let page;
+  if (isPreview && preview_id) {
+    page = await getDraftPageById(preview_id);
+  } else {
+    page = await getPageBySlug('home');
+  }
+
   if (!page) notFound();
-  return <SectionRenderer sections={page.page_sections} pageSlug="home" />;
+
+  return (
+    <>
+      {isPreview && <PreviewBanner />}
+      <SectionRenderer sections={page.page_sections} pageSlug="home" />
+    </>
+  );
 }

@@ -1,7 +1,9 @@
 import { Metadata } from 'next';
+import { draftMode } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { getPageBySlug, getAllPageSlugs } from '@/lib/content';
+import { getPageBySlug, getDraftPageById, getAllPageSlugs } from '@/lib/content';
 import SectionRenderer from '@/components/sections/SectionRenderer';
+import PreviewBanner from '@/components/PreviewBanner';
 
 // ISR: Revalidate pages every hour
 export const revalidate = 3600;
@@ -11,6 +13,7 @@ export const dynamicParams = true;
 
 interface PageProps {
   params: Promise<{ slug: string[] }>;
+  searchParams: Promise<{ preview_id?: string; preview?: string }>;
 }
 
 export async function generateStaticParams() {
@@ -41,14 +44,31 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function Page({ params }: PageProps) {
+export default async function Page({ params, searchParams }: PageProps) {
   const { slug } = await params;
+  const { preview_id } = await searchParams;
   const slugPath = slug.join('/');
-  const page = await getPageBySlug(slugPath);
+
+  // Check if we're in draft/preview mode
+  const draft = await draftMode();
+  const isPreview = draft.isEnabled;
+
+  // Fetch draft content if in preview mode with a preview_id, otherwise fetch published
+  let page;
+  if (isPreview && preview_id) {
+    page = await getDraftPageById(preview_id);
+  } else {
+    page = await getPageBySlug(slugPath);
+  }
 
   if (!page) {
     notFound();
   }
 
-  return <SectionRenderer sections={page.page_sections} pageSlug={slugPath} />;
+  return (
+    <>
+      {isPreview && <PreviewBanner />}
+      <SectionRenderer sections={page.page_sections} pageSlug={slugPath} />
+    </>
+  );
 }

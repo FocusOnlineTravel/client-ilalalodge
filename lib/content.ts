@@ -157,6 +157,21 @@ export async function getPageBySlug(slug: string): Promise<PageData | null> {
 }
 
 /**
+ * Get a draft/preview page by its WordPress ID
+ * Used when previewing unpublished content from WordPress admin
+ * @param id - WordPress post ID
+ * @returns PageData or null if not found
+ */
+export async function getDraftPageById(id: string | number): Promise<PageData | null> {
+  if (USE_WORDPRESS) {
+    const wp = await getWPModule();
+    return wp.getDraftPageByIdFromWP(id);
+  }
+  // No draft support for local JSON
+  return null;
+}
+
+/**
  * Synchronous version for backwards compatibility (local JSON only)
  * @deprecated Use async getPageBySlug instead
  */
