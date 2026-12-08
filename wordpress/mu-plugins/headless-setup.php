@@ -595,7 +595,27 @@ add_filter('preview_post_link', function ($preview_link, $post) {
           'type'   => $type,                                                                                                                     
           'id'     => $post->ID,                                                                                                                 
       ], ILALA_FRONTEND_URL . '/api/preview');                                                                                                   
-  }, 10, 2); 
+  }, 999, 2);
+
+// Make preview links open in new tab
+add_action('admin_footer', function () {
+    ?>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // For Classic Editor preview button
+        var previewBtn = document.getElementById('post-preview');
+        if (previewBtn) {
+            previewBtn.setAttribute('target', '_blank');
+        }
+
+        // For any preview links
+        document.querySelectorAll('a[href*="/api/preview"]').forEach(function(link) {
+            link.setAttribute('target', '_blank');
+        });
+    });
+    </script>
+    <?php
+});
 
 // =============================================================================
 // ON-DEMAND REVALIDATION
