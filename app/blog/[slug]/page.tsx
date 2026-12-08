@@ -1,17 +1,20 @@
 import { Metadata } from 'next';
+import { draftMode } from 'next/headers';
 import { notFound } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
-import { getOptions, getPostBySlug, getAllPostSlugs } from '@/lib/content';
+import { getOptions, getPostBySlug, getDraftPostById, getAllPostSlugs } from '@/lib/content';
 import SectionRenderer from '@/components/sections/SectionRenderer';
 import EditPostLink from '@/components/blog/EditPostLink';
+import PreviewBanner from '@/components/PreviewBanner';
 import { BlogPostingJsonLd } from '@/components/seo/StructuredData';
 
 export const revalidate = 300; // Revalidate every 5 minutes
 
 interface PageProps {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ preview_id?: string; preview?: string }>;
 }
 
 export async function generateStaticParams() {
@@ -83,9 +86,23 @@ function decodeHtmlEntities(text: string): string {
   return text.replace(/&#?\w+;/g, (match) => entities[match] || match);
 }
 
-export default async function BlogPostPage({ params }: PageProps) {
+export default async function BlogPostPage({ params, searchParams }: PageProps) {
   const { slug } = await params;
-  const [post, options] = await Promise.all([getPostBySlug(slug), getOptions()]);
+  const { preview_id } = await searchParams;
+
+  // Check if we're in draft/preview mode
+  const draft = await draftMode();
+  const isPreview = draft.isEnabled;
+
+  // Fetch draft content if in preview mode with a preview_id, otherwise fetch published
+  let post;
+  if (isPreview && preview_id) {
+    post = await getDraftPostById(preview_id);
+  } else {
+    post = await getPostBySlug(slug);
+  }
+
+  const options = await getOptions();
 
   if (!post) {
     notFound();
@@ -96,6 +113,7 @@ export default async function BlogPostPage({ params }: PageProps) {
 
   return (
     <>
+      {isPreview && <PreviewBanner />}
       <BlogPostingJsonLd post={post} options={options} />
 
       {/* Floating Edit Link - only visible when logged into WordPress */}
