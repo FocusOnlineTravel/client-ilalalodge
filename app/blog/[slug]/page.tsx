@@ -88,16 +88,21 @@ function decodeHtmlEntities(text: string): string {
 
 export default async function BlogPostPage({ params, searchParams }: PageProps) {
   const { slug } = await params;
-  const { preview_id } = await searchParams;
+  const { preview_id, preview } = await searchParams;
 
   // Check if we're in draft/preview mode
   const draft = await draftMode();
-  const isPreview = draft.isEnabled;
+  const isPreview = draft.isEnabled || preview === 'true';
 
-  // Fetch draft content if in preview mode with a preview_id, otherwise fetch published
+  // Fetch draft content if preview_id is present, otherwise fetch published
   let post;
-  if (isPreview && preview_id) {
+  if (preview_id) {
+    // Try fetching draft content first
     post = await getDraftPostById(preview_id);
+    // Fall back to published if draft fetch fails
+    if (!post) {
+      post = await getPostBySlug(slug);
+    }
   } else {
     post = await getPostBySlug(slug);
   }

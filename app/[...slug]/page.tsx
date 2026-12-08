@@ -46,17 +46,22 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function Page({ params, searchParams }: PageProps) {
   const { slug } = await params;
-  const { preview_id } = await searchParams;
+  const { preview_id, preview } = await searchParams;
   const slugPath = slug.join('/');
 
   // Check if we're in draft/preview mode
   const draft = await draftMode();
-  const isPreview = draft.isEnabled;
+  const isPreview = draft.isEnabled || preview === 'true';
 
-  // Fetch draft content if in preview mode with a preview_id, otherwise fetch published
+  // Fetch draft content if preview_id is present, otherwise fetch published
   let page;
-  if (isPreview && preview_id) {
+  if (preview_id) {
+    // Try fetching draft content first
     page = await getDraftPageById(preview_id);
+    // Fall back to published if draft fetch fails
+    if (!page) {
+      page = await getPageBySlug(slugPath);
+    }
   } else {
     page = await getPageBySlug(slugPath);
   }
