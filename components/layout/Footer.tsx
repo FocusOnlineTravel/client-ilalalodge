@@ -5,6 +5,7 @@ import { CONTACT, SOCIAL_MEDIA } from '@/lib/constants';
 
 const WP_URL = process.env.WP_URL || process.env.NEXT_PUBLIC_WP_URL || 'https://backend-ilalalodge.focusonlinetravel.co.za';
 const TERMS_URL = 'https://content.ilalalodge.com/wp-content/uploads/2026/11/ILH-Terms-Conditions.pdf';
+const PRIVACY_URL = 'https://backend-ilalalodge.focusonlinetravel.co.za/wp-content/uploads/2026/12/PRIVACY-POLICY-ILH.pdf';
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
@@ -251,7 +252,7 @@ export default function Footer() {
         {/* Copyright */}
         <div className="mt-12 pt-6 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-brand-stem">
           <p>
-            &copy; {currentYear} Ilala Lodge Hotel | <Link href="#" className="hover:text-brand-gold transition-colors">Privacy Policy</Link> | <a href={TERMS_URL} target="_blank" rel="noopener noreferrer" className="hover:text-brand-gold transition-colors">Terms & Conditions</a>
+            &copy; {currentYear} Ilala Lodge Hotel | <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" className="hover:text-brand-gold transition-colors">Privacy Policy</a> | <a href={TERMS_URL} target="_blank" rel="noopener noreferrer" className="hover:text-brand-gold transition-colors">Terms & Conditions</a>
           </p>
           <p>
             Website by <a href="https://www.focusonline.co.za" target="_blank" rel="noopener noreferrer" className="hover:text-brand-gold transition-colors">Focus Online Travel</a>
