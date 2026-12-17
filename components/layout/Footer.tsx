@@ -5,7 +5,7 @@ import { CONTACT, SOCIAL_MEDIA } from '@/lib/constants';
 
 const WP_URL = process.env.WP_URL || process.env.NEXT_PUBLIC_WP_URL || 'https://backend-ilalalodge.focusonlinetravel.co.za';
 const TERMS_URL = 'https://content.ilalalodge.com/wp-content/uploads/2026/11/ILH-Terms-Conditions.pdf';
-const PRIVACY_URL = 'https://backend-ilalalodge.focusonlinetravel.co.za/wp-content/uploads/2026/12/PRIVACY-POLICY-ILH.pdf';
+const PRIVACY_URL = 'https://content.ilalalodge.com/wp-content/uploads/2026/12/PRIVACY-POLICY-ILH.pdf';
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
